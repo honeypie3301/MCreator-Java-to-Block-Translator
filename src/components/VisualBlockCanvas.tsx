@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { BlockASTNode } from '../types';
 import {
   Search,
@@ -6,19 +6,14 @@ import {
   ZoomOut,
   RotateCcw,
   Settings,
-  Trash2,
   ChevronDown,
   Layers,
-  Sparkles,
-  Info,
   X,
-  Code2,
   FileText,
-  Layers as LayersIcon,
-  HelpCircle,
   Maximize2,
   Minimize2,
   Download,
+  AlertTriangle,
 } from 'lucide-react';
 import { GLOBAL_TRIGGERS } from '../lib/mcreatorConverter';
 
@@ -509,6 +504,20 @@ export const VisualBlockCanvas: React.FC<VisualBlockCanvasProps> = ({
 
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
+  const hasNbtWarning = useMemo(
+    () => (ast ? hasBlockTypeInAST(ast, 'entity_nbt_num_set') : false),
+    [ast]
+  );
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsFullscreen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isFullscreen]);
+
   const exportImage = async (format: 'png' | 'svg' | 'jpeg') => {
     const content = canvasContentRef.current;
     if (!content || viewMode !== 'blockly' || exporting) return;
@@ -522,10 +531,29 @@ export const VisualBlockCanvas: React.FC<VisualBlockCanvasProps> = ({
         throw new Error('The block view is too large for a raster image. Export it as SVG instead.');
       }
       const { toPng, toSvg, toJpeg } = await import('html-to-image');
-      const options = { width, height, pixelRatio: 1, backgroundColor: '#14171d', style: { transform: 'none', transition: 'none', minWidth: '0', width: `${width}px`, height: `${height}px` } };
-      const data = format === 'svg' ? await toSvg(content, options) : format === 'jpeg' ? await toJpeg(content, { ...options, quality: 0.95 }) : await toPng(content, options);
+      const options = {
+        width,
+        height,
+        pixelRatio: 1,
+        backgroundColor: '#14171d',
+        style: {
+          transform: 'none',
+          transition: 'none',
+          minWidth: '0',
+          width: `${width}px`,
+          height: `${height}px`,
+        },
+      };
+      const data =
+        format === 'svg'
+          ? await toSvg(content, options)
+          : format === 'jpeg'
+          ? await toJpeg(content, { ...options, quality: 0.95 })
+          : await toPng(content, options);
       const link = document.createElement('a');
-      link.download = `${(procedureName || 'MCreatorBlocks').replace(/[\\/:*?"<>|]/g, '_')}.${format === 'jpeg' ? 'jpg' : format}`;
+      link.download = `${(procedureName || 'MCreatorBlocks').replace(/[\\/:*?"<>|]/g, '_')}.${
+        format === 'jpeg' ? 'jpg' : format
+      }`;
       link.href = data;
       document.body.appendChild(link);
       link.click();
@@ -539,120 +567,162 @@ export const VisualBlockCanvas: React.FC<VisualBlockCanvasProps> = ({
 
   if (!ast) {
     return (
-      <div className="flex flex-col items-center justify-center h-80 bg-[#161920] rounded-lg border border-[#2b303c] text-[#8C857B] font-mono text-xs space-y-3">
-        <Layers className="w-10 h-10 text-[#474e5e] stroke-[1.5]" />
-        <p className="text-sm font-sans text-[#a8b0c0]">No procedure blocks generated yet.</p>
-        <p className="text-[11px] text-[#6e7688]">
-          Input your NeoForge Java code on the left and click "Convert Code to Blocks".
+      <div className="flex flex-col items-center justify-center h-80 bg-[#181614] rounded-lg border border-[#2E2925] text-[#8C857B] text-xs space-y-2">
+        <Layers className="w-8 h-8 text-[#5C554D] stroke-[1.5]" />
+        <p className="text-sm font-medium text-[#FAF6F0]">No procedure blocks generated yet</p>
+        <p className="text-[11px] text-[#8C857B]">
+          Paste NeoForge Java code on the left and click &ldquo;Convert Code to Blocks&rdquo;.
         </p>
       </div>
     );
   }
 
   return (
-    <div className={`flex flex-col bg-[#181a20] rounded-lg border border-[#2d323e] shadow-lg overflow-hidden font-sans text-xs transition-all ${
-      isFullscreen ? 'fixed inset-3 z-50 shadow-2xl border-amber-500/50 bg-[#181a20]' : 'h-full'
-    }`}>
-      <div className="relative z-20 bg-[#1e222b] px-2.5 sm:px-3 py-2 border-b border-[#2d323e] flex items-center justify-between gap-2 flex-wrap min-w-0">
-        <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
-          <div className="flex items-center space-x-1.5 px-2 py-1 bg-[#282d39] rounded border border-[#3b4252] text-[#e5e9f0] min-w-0 max-w-full shadow-xs">
-            <Sparkles className="w-3.5 h-3.5 text-[#CEB098] shrink-0" />
-            <span
-              className="font-bold text-xs text-[#FAF6F0] truncate max-w-[130px] sm:max-w-[220px] md:max-w-[340px]"
-              title={procedureName || "ParanoiaAudioLogic"}
-            >
-              {procedureName || "ParanoiaAudioLogic"}
-            </span>
-            <span
-              className="text-[10px] px-1.5 py-0.5 rounded bg-[#3b4252] text-[#CEB098] font-mono ml-1 border border-[#52463C] truncate max-w-[90px] sm:max-w-[150px] shrink-0 hidden xs:inline-block"
-              title={eventTrigger || "no_ext_trigger"}
-            >
-              {eventTrigger || "no_ext_trigger"}
-            </span>
-          </div>
-
-          <div className="relative flex items-center flex-1 min-w-[130px] max-w-xs">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 text-[#6c768a]" />
-            <input
-              type="text"
-              placeholder="Search procedure blocks..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 pr-3 py-1 bg-[#14171d] border border-[#2e3440] rounded text-xs text-[#d8dee9] placeholder-[#5c6370] outline-none focus:border-[#434c5e] w-full"
-            />
-          </div>
+    <div
+      className={`flex flex-col bg-[#181614] rounded-lg border border-[#2E2925] overflow-hidden font-sans text-xs transition-colors ${
+        isFullscreen ? 'fixed inset-3 z-50 shadow-2xl border-[#524438]' : 'h-full'
+      }`}
+    >
+      <div className="relative z-20 bg-[#121110] px-3.5 py-2 border-b border-[#2E2925] flex items-center justify-between gap-3 flex-wrap min-w-0">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <span
+            className="font-semibold text-xs text-[#FAF6F0] truncate max-w-[160px] sm:max-w-[240px] md:max-w-[340px]"
+            title={procedureName || 'Procedure'}
+          >
+            {procedureName || 'Procedure'}
+          </span>
+          <span aria-hidden="true" className="text-[#5C554D] shrink-0">·</span>
+          <span
+            className="text-[11px] text-[#CEB098] font-mono truncate max-w-[110px] sm:max-w-[180px] shrink-0"
+            title={eventTrigger || 'no_ext_trigger'}
+          >
+            {eventTrigger || 'no_ext_trigger'}
+          </span>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+        <div className="flex items-center gap-2 shrink-0 ml-auto flex-wrap">
+          {viewMode === 'tree' && (
+            <div className="relative flex items-center w-44 sm:w-56">
+              <Search className="w-3.5 h-3.5 absolute left-2.5 text-[#7E756B]" />
+              <input
+                type="text"
+                placeholder="Highlight AST nodes..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-7 pl-7 pr-7 bg-[#0F0E0D] border border-[#2E2925] rounded-md text-[11px] text-[#FAF6F0] placeholder-[#5C554D] outline-none focus:border-[#CEB098] w-full"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2 text-[#7E756B] hover:text-[#FAF6F0] cursor-pointer"
+                  aria-label="Clear AST search"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          )}
+
           {viewMode === 'blockly' && (
             <details className="relative">
-              <summary title="Export blocks as an image" aria-label="Export blocks as an image" className="list-none cursor-pointer p-1.5 rounded border border-[#2e3440] bg-[#14171d] text-[#aab3c3] hover:text-white flex items-center gap-1">
-                <Download className="w-3.5 h-3.5" /><ChevronDown className="w-3 h-3" />
+              <summary
+                title="Export blocks as an image"
+                aria-label="Export blocks as an image"
+                className="list-none cursor-pointer h-7 px-2 rounded-md border border-[#3B342E] hover:border-[#52463C] bg-[#1F1C19] hover:bg-[#282420] text-[#FAF6F0] flex items-center gap-1 transition-colors"
+              >
+                <Download className="w-3.5 h-3.5 text-[#CEB098]" />
+                <ChevronDown className="w-3 h-3 text-[#A39B8E]" />
               </summary>
-              <div className="absolute right-0 top-full mt-1 w-32 rounded border border-[#3b4252] bg-[#1e222b] shadow-xl p-1 text-[#eceff4]">
-                {(['png', 'svg', 'jpeg'] as const).map(format => (
-                  <button key={format} type="button" disabled={exporting} onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); void exportImage(format); }} className="block w-full text-left rounded px-2 py-1.5 hover:bg-[#3b4252] disabled:opacity-50">
+              <div className="absolute right-0 top-full mt-1.5 w-32 rounded-lg border border-[#423A33] bg-[#1A1816] shadow-xl p-1 text-[#FAF6F0] z-30">
+                {(['png', 'svg', 'jpeg'] as const).map((format) => (
+                  <button
+                    key={format}
+                    type="button"
+                    disabled={exporting}
+                    onClick={(event) => {
+                      event.currentTarget.closest('details')?.removeAttribute('open');
+                      void exportImage(format);
+                    }}
+                    className="block w-full text-left rounded-md px-2.5 py-1.5 text-[11px] hover:bg-[#2A241F] hover:text-[#CEB098] disabled:opacity-50 cursor-pointer transition-colors"
+                  >
                     {exporting ? 'Exporting...' : `Export ${format === 'jpeg' ? 'JPG' : format.toUpperCase()}`}
                   </button>
                 ))}
               </div>
             </details>
           )}
-          <div className="flex items-center bg-[#14171d] p-0.5 rounded border border-[#2e3440] text-[11px]">
+
+          <div className="flex items-center bg-[#0F0E0D] p-0.5 rounded-md border border-[#2E2925] text-[11px]">
             <button
+              type="button"
               onClick={() => setViewMode('blockly')}
-              className={`px-2 py-0.5 rounded font-medium transition cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 py-1 rounded font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 viewMode === 'blockly'
-                  ? 'bg-[#3b4252] text-[#eceff4] shadow-sm'
-                  : 'text-[#7e889b] hover:text-[#d8dee9]'
+                  ? 'bg-[#28231F] text-[#CEB098]'
+                  : 'text-[#A39B8E] hover:text-[#FAF6F0]'
               }`}
             >
               <span className="hidden sm:inline">Blockly Canvas</span>
               <span className="sm:hidden">Canvas</span>
             </button>
             <button
+              type="button"
               onClick={() => setViewMode('tree')}
-              className={`px-2 py-0.5 rounded font-medium transition cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 py-1 rounded font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 viewMode === 'tree'
-                  ? 'bg-[#3b4252] text-[#eceff4] shadow-sm'
-                  : 'text-[#7e889b] hover:text-[#d8dee9]'
+                  ? 'bg-[#28231F] text-[#CEB098]'
+                  : 'text-[#A39B8E] hover:text-[#FAF6F0]'
               }`}
             >
               <span className="hidden sm:inline">AST Inspector</span>
               <span className="sm:hidden">AST</span>
             </button>
           </div>
-          <div className="flex items-center bg-[#14171d] px-1.5 py-0.5 rounded border border-[#2e3440] text-[11px] text-[#7e889b]">
+
+          <div className="flex items-center bg-[#0F0E0D] h-7 px-1.5 rounded-md border border-[#2E2925] text-[11px] text-[#A39B8E]">
             <button
+              type="button"
               onClick={() => setZoomLevel((z) => Math.max(40, z - 10))}
-              className="p-0.5 hover:text-[#eceff4] transition cursor-pointer"
+              className="p-1 hover:text-[#FAF6F0] transition-colors cursor-pointer"
               title="Zoom Out"
+              aria-label="Zoom Out"
             >
               <ZoomOut className="w-3 h-3" />
             </button>
-            <span className="font-mono text-[10px] w-8 text-center text-[#d8dee9]">
+            <span className="font-mono tabular-nums text-[10px] w-9 text-center text-[#FAF6F0]">
               {zoomLevel}%
             </span>
             <button
+              type="button"
               onClick={() => setZoomLevel((z) => Math.min(180, z + 10))}
-              className="p-0.5 hover:text-[#eceff4] transition cursor-pointer"
+              className="p-1 hover:text-[#FAF6F0] transition-colors cursor-pointer"
               title="Zoom In"
+              aria-label="Zoom In"
             >
               <ZoomIn className="w-3 h-3" />
             </button>
             <button
+              type="button"
               onClick={() => setZoomLevel(100)}
-              className="p-0.5 hover:text-[#eceff4] transition ml-1 cursor-pointer"
+              className="p-1 hover:text-[#FAF6F0] transition-colors ml-0.5 cursor-pointer"
               title="Reset Zoom"
+              aria-label="Reset Zoom"
             >
               <RotateCcw className="w-3 h-3" />
             </button>
             <button
-              onClick={() => setIsFullscreen(!isFullscreen)}
-              className="p-0.5 hover:text-amber-300 transition ml-1.5 cursor-pointer flex items-center justify-center"
-              title={isFullscreen ? "Exit Fullscreen" : "Fullscreen Blockly Window"}
+              type="button"
+              onClick={() => setIsFullscreen((f) => !f)}
+              className="p-1 hover:text-[#CEB098] transition-colors ml-0.5 cursor-pointer flex items-center justify-center"
+              title={isFullscreen ? 'Exit Fullscreen (Esc)' : 'Fullscreen Canvas'}
+              aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Canvas'}
             >
-              {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-amber-400" /> : <Maximize2 className="w-3.5 h-3.5 text-amber-400" />}
+              {isFullscreen ? (
+                <Minimize2 className="w-3.5 h-3.5 text-[#CEB098]" />
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5 text-[#CEB098]" />
+              )}
             </button>
           </div>
         </div>
@@ -672,7 +742,7 @@ export const VisualBlockCanvas: React.FC<VisualBlockCanvasProps> = ({
           style={{
             transform: `scale(${zoomLevel / 100})`,
             transformOrigin: 'top left',
-            transition: 'transform 0.15s ease-out',
+            transition: 'transform 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
           }}
           className="relative z-10 space-y-0.5 inline-block min-w-full"
         >
@@ -690,42 +760,43 @@ export const VisualBlockCanvas: React.FC<VisualBlockCanvasProps> = ({
           ) : (
             <TreeASTInspector
               node={ast}
+              searchQuery={searchQuery}
               selectedLineNumber={selectedLineNumber}
               selectedBlockId={selectedBlockId}
               onSelectBlock={onSelectBlock}
             />
           )}
         </div>
-
-        <div className="absolute bottom-4 right-4 p-2.5 rounded-full bg-[#1e222b] border border-[#2e3440] text-[#6c768a] hover:text-[#e5e9f0] shadow-md transition cursor-pointer">
-          <Trash2 className="w-4 h-4" />
-        </div>
       </div>
 
-      {exportError && <div role="alert" className="px-3 py-2 text-[#ffb4a9] bg-[#3d2224]">Image export failed: {exportError}</div>}
-
-      {hasBlockTypeInAST(ast, 'entity_nbt_num_set') && (
-        <div className="bg-[#12141a] px-3.5 py-1.5 border-t border-[#2d323e] text-[#e06c75] font-mono text-[11px] flex items-center gap-2 select-text">
-          <span className="font-bold">errors (1):</span>
-          <span>entity_nbt_num_set is not synced between client and server automatically, which means it may not work properly in some cases.</span>
+      {exportError && (
+        <div role="alert" className="px-3.5 py-2 text-[#ffb4a9] bg-[#3d2224] border-t border-[#5C2B25] text-xs">
+          Image export failed: {exportError}
         </div>
       )}
 
-      <div className="bg-[#1a1d24] px-3 py-1.5 border-t border-[#2d323e] flex items-center justify-between flex-wrap gap-2 text-[10px] text-[#7e889b]">
-        <div className="flex items-center flex-wrap gap-2">
-          <span className="text-[#a0a8b8] flex items-center mr-1 font-semibold">
-            <Info className="w-3 h-3 mr-1" /> Category Colors:
+      {hasNbtWarning && (
+        <div className="bg-[#181210] px-3.5 py-2 border-t border-[#5C2B25] text-[#E8A59E] text-[11px] flex items-center gap-2 select-text">
+          <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+          <span className="font-semibold">NBT Sync Warning:</span>
+          <span>
+            entity_nbt_num_set is not synced between client and server automatically and may behave unexpectedly.
           </span>
-          {Object.entries(MCREATOR_CATEGORY_THEMES).slice(0, 10).map(([cat, theme]) => (
-            <span
-              key={cat}
-              className="px-2 py-0.5 rounded text-white font-medium shadow-xs capitalize text-[10px]"
-              style={{ backgroundColor: theme.headerBg }}
-            >
-              {cat}
+        </div>
+      )}
+
+      <div className="bg-[#121110] px-3.5 py-1.5 border-t border-[#2E2925] flex items-center flex-wrap gap-x-3 gap-y-1 text-[11px] text-[#A39B8E]">
+        {Object.entries(MCREATOR_CATEGORY_THEMES)
+          .slice(0, 10)
+          .map(([cat, theme]) => (
+            <span key={cat} className="inline-flex items-center gap-1.5 capitalize">
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: theme.headerBg }}
+              />
+              <span>{cat}</span>
             </span>
           ))}
-        </div>
       </div>
     </div>
   );
@@ -5533,52 +5604,61 @@ const InlineValueBlock: React.FC<{
 
 const TreeASTInspector: React.FC<{
   node: BlockASTNode;
+  searchQuery?: string;
   selectedLineNumber?: number | null;
   selectedBlockId?: string | null;
   onSelectBlock?: (id: string, line?: number) => void;
-}> = React.memo(({ node, selectedLineNumber, selectedBlockId, onSelectBlock }) => {
+}> = React.memo(({ node, searchQuery = '', selectedLineNumber, selectedBlockId, onSelectBlock }) => {
   const isSelected = checkIsNodeSelected(node, selectedLineNumber, selectedBlockId);
+  const q = searchQuery.trim().toLowerCase();
+  const isSearchMatch =
+    q.length > 0 &&
+    (`${node.title} ${node.type} ${node.fields ? JSON.stringify(node.fields) : ''}`
+      .toLowerCase()
+      .includes(q));
 
   return (
     <div
       onClick={(e) => {
         e.stopPropagation();
+        onSelectBlock?.(node.id, node.sourceLine);
       }}
-      className={`font-mono text-xs p-3 rounded border transition-all cursor-pointer ${
-        isSelected
-          ? ''
-          : 'bg-[#181a20] border-[#2b303c] text-[#d8dee9] hover:border-[#4c566a]'
-      } space-y-1.5`}
+      className={`font-mono text-xs p-3 rounded-md border transition-colors cursor-pointer space-y-1.5 ${
+        isSearchMatch
+          ? 'bg-[#2A241F] border-[#CEB098] text-[#FAF6F0]'
+          : isSelected
+          ? 'bg-[#24201D] border-[#CEB098] text-[#FAF6F0]'
+          : 'bg-[#181614] border-[#2E2925] text-[#F5F2EB] hover:border-[#524438]'
+      }`}
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-2">
-          <span className="font-bold text-[#88c0d0]">{node.title}</span>
-          <span className="px-1.5 py-0.5 rounded bg-[#3b4252] text-[10px] text-[#e5e9f0]">
-            {node.type}
-          </span>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-semibold text-[#CEB098] truncate">{node.title}</span>
+          <span className="text-[11px] text-[#A39B8E] shrink-0">{node.type}</span>
         </div>
         {node.sourceLine && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/40 text-amber-400 font-bold">
-            Line {node.sourceLine}
+          <span className="text-[11px] tabular-nums text-amber-300 font-medium shrink-0">
+            L{node.sourceLine}
           </span>
         )}
       </div>
 
       {node.fields && (
-        <div className="pl-3 text-[10px] text-[#a3be8c]">
+        <div className="pl-3 text-[11px] text-[#98C379]">
           Fields: {JSON.stringify(node.fields)}
         </div>
       )}
 
       {node.values && node.values.length > 0 && (
         <div className="pl-3 space-y-1">
-          <div className="text-[10px] font-bold text-[#81a1c1] uppercase">Values (Sockets):</div>
+          <div className="text-[11px] font-semibold text-[#A39B8E]">Values</div>
           {node.values.map((v, idx) => (
-            <div key={idx} className="pl-2 border-l border-[#4c566a]">
-              <span className="text-[#d8dee9] font-semibold text-[10px]">{v.name}:</span>
+            <div key={idx} className="pl-2.5 border-l border-[#3B342E]">
+              <span className="text-[#FAF6F0] font-medium text-[11px]">{v.name}:</span>
               {v.block && (
                 <TreeASTInspector
                   node={v.block}
+                  searchQuery={searchQuery}
                   selectedLineNumber={selectedLineNumber}
                   selectedBlockId={selectedBlockId}
                   onSelectBlock={onSelectBlock}
@@ -5591,14 +5671,13 @@ const TreeASTInspector: React.FC<{
 
       {node.statements && node.statements.length > 0 && (
         <div className="pl-3 space-y-1">
-          <div className="text-[10px] font-bold text-[#ebcb8b] uppercase">
-            Statements (C-Mouth):
-          </div>
+          <div className="text-[11px] font-semibold text-[#E5C07B]">Statements</div>
           {node.statements.map((s, idx) => (
-            <div key={idx} className="pl-2 border-l border-[#d08770]">
+            <div key={idx} className="pl-2.5 border-l border-[#3B342E]">
               {s.block && (
                 <TreeASTInspector
                   node={s.block}
+                  searchQuery={searchQuery}
                   selectedLineNumber={selectedLineNumber}
                   selectedBlockId={selectedBlockId}
                   onSelectBlock={onSelectBlock}
@@ -5610,10 +5689,11 @@ const TreeASTInspector: React.FC<{
       )}
 
       {node.next && (
-        <div className="mt-1 pt-1 border-t border-[#3b4252]">
-          <div className="text-[10px] font-bold text-[#88c0d0]">Next Connected Statement:</div>
+        <div className="mt-1.5 pt-1.5 border-t border-[#2E2925]">
+          <div className="text-[11px] font-semibold text-[#A39B8E] mb-1">Next Statement</div>
           <TreeASTInspector
             node={node.next}
+            searchQuery={searchQuery}
             selectedLineNumber={selectedLineNumber}
             selectedBlockId={selectedBlockId}
             onSelectBlock={onSelectBlock}

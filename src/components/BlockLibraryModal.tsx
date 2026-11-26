@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import { MCREATOR_BLOCK_DATABASE } from '../data/mcreatorBlocksDatabase';
 import { BlockDefinition } from '../types';
-import { Search, X, BookOpen, ChevronRight, Layers } from 'lucide-react';
+import { Search, X, BookOpen } from 'lucide-react';
 
 interface BlockLibraryModalProps {
   isOpen: boolean;
@@ -252,6 +252,17 @@ export const BlockLibraryModal: React.FC<BlockLibraryModalProps> = ({ isOpen, on
     }
   }, [searchQuery, selectedCategory]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const isAll = selectedCategory === 'All Blocks';
@@ -279,59 +290,72 @@ export const BlockLibraryModal: React.FC<BlockLibraryModalProps> = ({ isOpen, on
   const hasMore = displayLimit < filteredItems.length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-1.5 sm:p-4 overflow-hidden">
-      <div className="bg-[#161412] border border-[#3B342E] rounded-xl w-full max-w-6xl h-[92vh] max-h-[92vh] sm:h-[88vh] flex flex-col shadow-2xl overflow-hidden font-sans text-xs text-[#FAF6F0]">
-        <div className="bg-[#121110] border-b border-[#2A2622] px-3.5 py-2 flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center space-x-2.5 min-w-0">
-            <div className="p-1.5 rounded bg-[#2A241F] border border-[#52463C] text-[#CEB098] shrink-0">
-              <BookOpen className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center space-x-2 min-w-0">
-                <h2 className="font-bold text-xs tracking-tight text-[#FAF6F0] truncate">
-                  MCreator Procedure Block Database
-                </h2>
-                <span className="bg-[#28231F] text-[#CEB098] px-2 py-0.5 rounded text-[10px] font-mono border border-[#524438] shrink-0 hidden sm:inline">
-                  {STATIC_UNIQUE_BLOCKS.length.toLocaleString()} Blocks
-                </span>
-              </div>
-              <p className="text-[10px] text-[#A39B8E] truncate">
-                NeoForge 1.21.1 / MCreator 2026.1 Blockly specification & registry
-              </p>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-2 sm:p-4 overflow-hidden"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="MCreator Procedure Block Registry"
+    >
+      <div
+        className="bg-[#161412] border border-[#3B342E] rounded-xl w-full max-w-6xl h-[92vh] max-h-[92vh] sm:h-[88vh] flex flex-col shadow-2xl overflow-hidden text-xs text-[#FAF6F0]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="bg-[#121110] border-b border-[#2A2622] px-4 py-3 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <BookOpen className="w-4 h-4 text-[#CEB098] shrink-0" />
+            <div className="min-w-0 flex items-baseline gap-2 flex-wrap">
+              <h2 className="font-semibold text-sm text-[#FAF6F0] truncate">
+                MCreator Procedure Block Registry
+              </h2>
+              <span className="text-[11px] font-mono tabular-nums text-[#A39B8E]">
+                {STATIC_UNIQUE_BLOCKS.length.toLocaleString()} blocks · NeoForge 1.21.1 / 26.1.2
+              </span>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded bg-[#24201D] hover:bg-[#2E2925] text-[#A39B8E] hover:text-[#FAF6F0] border border-[#3B342E] transition cursor-pointer shrink-0"
-            title="Close modal (Esc)"
+            className="h-8 w-8 inline-flex items-center justify-center rounded-md bg-[#24201D] hover:bg-[#2E2925] text-[#A39B8E] hover:text-[#FAF6F0] border border-[#3B342E] transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CEB098]"
+            title="Close (Esc)"
+            aria-label="Close modal"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="bg-[#181614] border-b border-[#2A2622] px-3 py-2 flex items-center justify-between gap-2.5 flex-wrap text-xs shrink-0">
+        <div className="bg-[#181614] border-b border-[#2A2622] px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap text-xs shrink-0">
           <div className="relative flex-1 min-w-[200px] max-w-xl">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[#7E756B]" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#7E756B]" />
             <input
               type="text"
-              placeholder="Search blocks by name, burn, entity_isburning, id, or keywords..."
+              placeholder="Search blocks by name, ID, or Java pattern (e.g. burn, entity_isburning)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1 bg-[#100F0E] border border-[#2A2622] rounded text-xs text-[#FAF6F0] placeholder-[#6E665D] outline-none focus:border-[#CEB098] transition"
+              className="w-full h-8 pl-8 pr-8 bg-[#100F0E] border border-[#2A2622] rounded-md text-xs text-[#FAF6F0] placeholder-[#6E665D] outline-none focus:border-[#CEB098] transition-colors"
               autoFocus
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#7E756B] hover:text-[#FAF6F0] cursor-pointer"
+                aria-label="Clear search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
-          <div className="flex items-center space-x-2 text-[11px] text-[#A39B8E] shrink-0 ml-auto">
-            <span>
-              Showing <strong className="text-[#CEB098]">{visibleItems.length}</strong> of {filteredItems.length}
-            </span>
+          <div className="text-[11px] font-mono tabular-nums text-[#A39B8E] shrink-0 ml-auto">
+            Showing <span className="text-[#CEB098] font-semibold">{visibleItems.length}</span> of{' '}
+            {filteredItems.length}
           </div>
         </div>
 
         <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
-          <div className="md:w-56 bg-[#121110] border-b md:border-b-0 md:border-r border-[#2A2622] p-1.5 md:p-2 overflow-x-auto md:overflow-y-auto shrink-0 flex md:flex-col gap-1 font-mono text-[11px] scrollbar-none">
+          <div className="md:w-56 bg-[#121110] border-b md:border-b-0 md:border-r border-[#2A2622] p-2 overflow-x-auto md:overflow-y-auto shrink-0 flex md:flex-col gap-1 text-xs scrollbar-none">
             {ALL_TOOLBOX_CATEGORIES.map((cat) => {
               const theme = CATEGORY_COLORS[cat] || { bg: '#4A423B', text: '#ffffff', border: '#332D28' };
               const isSelected = selectedCategory === cat;
@@ -340,14 +364,15 @@ export const BlockLibraryModal: React.FC<BlockLibraryModalProps> = ({ isOpen, on
               return (
                 <button
                   key={cat}
+                  type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`text-left px-2 py-1.5 rounded transition flex items-center justify-between cursor-pointer shrink-0 md:w-full gap-2 ${
+                  className={`text-left px-2.5 py-1.5 rounded-md transition-colors flex items-center justify-between cursor-pointer shrink-0 md:w-full gap-2 whitespace-nowrap ${
                     isSelected
-                      ? 'bg-[#28231F] text-[#FAF6F0] border border-[#524438] font-bold'
+                      ? 'bg-[#28231F] text-[#FAF6F0] border border-[#524438] font-medium'
                       : 'text-[#A39B8E] hover:text-[#FAF6F0] hover:bg-[#1A1816] border border-transparent'
                   }`}
                 >
-                  <div className="flex items-center space-x-1.5 min-w-0 truncate">
+                  <div className="flex items-center gap-2 min-w-0 truncate">
                     {cat !== 'All Blocks' && (
                       <span
                         className="w-2 h-2 rounded-full shrink-0"
@@ -356,7 +381,7 @@ export const BlockLibraryModal: React.FC<BlockLibraryModalProps> = ({ isOpen, on
                     )}
                     <span className="truncate">{cat}</span>
                   </div>
-                  <span className="text-[10px] opacity-70 bg-[#1E1B18] px-1.5 py-0.2 rounded border border-[#2A2622] shrink-0">
+                  <span className="text-[11px] font-mono tabular-nums text-[#7E756B] shrink-0">
                     {count}
                   </span>
                 </button>
@@ -367,74 +392,68 @@ export const BlockLibraryModal: React.FC<BlockLibraryModalProps> = ({ isOpen, on
           <div
             ref={scrollContainerRef}
             onScroll={handleScroll}
-            className="flex-1 p-2.5 sm:p-3 overflow-y-auto bg-[#0F0E0D] flex flex-col min-h-0"
+            className="flex-1 p-4 overflow-y-auto bg-[#0F0E0D] flex flex-col min-h-0"
           >
             {filteredItems.length === 0 ? (
               <div className="py-16 flex flex-col items-center justify-center text-center text-[#7E756B] space-y-2">
                 <Search className="w-8 h-8 text-[#4A423B]" />
-                <p className="text-xs font-semibold">No MCreator procedure blocks match your search query.</p>
-                <p className="text-[10px]">Try searching for "burn", "entity_isburning", "world", or "controls_if".</p>
+                <p className="text-xs font-medium text-[#A39B8E]">
+                  No MCreator procedure blocks match your search.
+                </p>
+                <p className="text-[11px] text-[#7E756B]">
+                  Try searching for "burn", "entity_isburning", "world", or "controls_if".
+                </p>
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 auto-rows-max">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 auto-rows-max">
                   {visibleItems.map(({ block, canonicalCategory, theme, subBreadcrumb }) => (
                     <div
                       key={block.id}
-                      className="bg-[#161412] border border-[#28231F] rounded-lg p-2.5 flex flex-col justify-between space-y-2 shadow-xs hover:border-[#524438] transition min-w-0 overflow-hidden"
+                      className="bg-[#161412] border border-[#28231F] hover:border-[#524438] rounded-lg p-3.5 flex flex-col justify-between gap-2.5 transition-colors min-w-0 overflow-hidden"
                     >
-                      <div className="min-w-0">
-                        <div className="flex items-center justify-between gap-1.5 mb-1.5 min-w-0 flex-wrap">
+                      <div className="min-w-0 space-y-1.5">
+                        <div className="flex items-center gap-1.5 text-[11px] text-[#A39B8E] min-w-0">
                           <span
-                            className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider shrink-0 max-w-[62%] truncate flex items-center gap-1 shadow-xs"
-                            style={{
-                              backgroundColor: theme.bg,
-                              color: theme.text,
-                              border: `1px solid ${theme.border}`,
-                            }}
-                            title={`${canonicalCategory}${subBreadcrumb ? ` ▸ ${subBreadcrumb}` : ""}`}
-                          >
-                            <span className="truncate">{canonicalCategory.replace(" procedures", "")}</span>
-                            {subBreadcrumb && (
-                              <>
-                                <span className="opacity-60 text-[9px] shrink-0">▸</span>
-                                <span className="shrink-0">{subBreadcrumb}</span>
-                              </>
-                            )}
-                          </span>
-                          <span
-                            className="font-mono text-[10px] text-[#CEB098] bg-[#221E1B] px-1.5 py-0.5 rounded border border-[#3A332C] truncate max-w-[130px] sm:max-w-[150px] shrink min-w-0 shadow-xs"
-                            title={block.mcreatorType || block.id}
-                          >
-                            {block.mcreatorType || block.id}
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: theme.bg }}
+                          />
+                          <span className="truncate">
+                            {canonicalCategory.replace(' procedures', '')}
+                            {subBreadcrumb ? ` · ${subBreadcrumb}` : ''}
                           </span>
                         </div>
 
-                        <h3 className="font-bold text-xs text-[#FAF6F0] tracking-tight line-clamp-1">
+                        <h3 className="font-semibold text-xs text-[#FAF6F0] leading-snug line-clamp-1">
                           {block.label || block.title || block.mcreatorType || block.id}
                         </h3>
 
+                        <div
+                          className="font-mono text-[11px] text-[#CEB098] truncate"
+                          title={block.mcreatorType || block.id}
+                        >
+                          {block.mcreatorType || block.id}
+                        </div>
+
                         {block.description && (
-                          <p className="text-[10px] text-[#A39B8E] mt-1 line-clamp-2 leading-snug">
+                          <p className="text-[11px] text-[#A39B8E] line-clamp-2 leading-relaxed">
                             {block.description}
                           </p>
                         )}
                       </div>
 
-                      <div className="pt-1.5 border-t border-[#221E1B] flex items-center justify-between text-[10px] font-mono text-[#7E756B] flex-wrap gap-1">
+                      <div className="pt-2 border-t border-[#221E1B] flex items-center justify-between text-[11px] font-mono text-[#7E756B] gap-2">
                         {block.output || (block as any).outputType ? (
-                          <span className="bg-[#1E2522] text-[#82D182] px-1.5 py-0.2 rounded border border-[#2C482C]">
+                          <span className="text-[#82D182] truncate">
                             Output: {block.output || (block as any).outputType}
                           </span>
                         ) : (
-                          <span className="bg-[#1F232B] text-[#85A4C4] px-1.5 py-0.2 rounded border border-[#2E3C4E]">
-                            Statement
-                          </span>
+                          <span className="text-[#85A4C4]">Statement</span>
                         )}
 
                         {block.fields && block.fields.length > 0 && (
-                          <span className="text-[#A39B8E]">
-                            Fields ({block.fields.length})
+                          <span className="tabular-nums shrink-0 text-[#A39B8E]">
+                            {block.fields.length} field{block.fields.length === 1 ? '' : 's'}
                           </span>
                         )}
                       </div>
@@ -443,12 +462,13 @@ export const BlockLibraryModal: React.FC<BlockLibraryModalProps> = ({ isOpen, on
                 </div>
 
                 {hasMore && (
-                  <div className="py-4 text-center">
+                  <div className="py-5 text-center">
                     <button
+                      type="button"
                       onClick={() => setDisplayLimit((prev) => Math.min(prev + PAGE_SIZE, filteredItems.length))}
-                      className="px-4 py-1.5 bg-[#24201D] hover:bg-[#2E2925] border border-[#524438] text-[#CEB098] rounded-md text-xs font-mono transition cursor-pointer"
+                      className="h-8 px-4 bg-[#24201D] hover:bg-[#2E2925] border border-[#524438] text-[#CEB098] rounded-md text-xs font-medium transition-colors cursor-pointer"
                     >
-                      Load More Blocks ({filteredItems.length - visibleItems.length} remaining)
+                      Load More ({filteredItems.length - visibleItems.length} remaining)
                     </button>
                   </div>
                 )}

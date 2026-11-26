@@ -15,17 +15,15 @@ interface JavaEditorPanelProps {
   onSelectLine?: (lineNumber: number) => void;
 }
 
-const LINE_HEIGHT = 18; // 18px compact line height
+const LINE_HEIGHT = 20;
 
 export const JavaEditorPanel: React.FC<JavaEditorPanelProps> = ({
   code,
   onChangeCode,
-  targetEvent,
-  onChangeTargetEvent,
   onTranslate,
   isTranslating,
-  elementType,
   error,
+  selectedLineNumber,
 }) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const lineNumbersRef = useRef<HTMLDivElement>(null);
@@ -58,6 +56,16 @@ export const JavaEditorPanel: React.FC<JavaEditorPanelProps> = ({
     observer.observe(containerRef.current);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!selectedLineNumber || !textareaRef.current) return;
+    const targetTop = Math.max(0, (selectedLineNumber - 3) * LINE_HEIGHT);
+    textareaRef.current.scrollTop = targetTop;
+    if (lineNumbersRef.current) {
+      lineNumbersRef.current.scrollTop = targetTop;
+    }
+    setScrollTop(targetTop);
+  }, [selectedLineNumber]);
 
   const handleScroll = useCallback(() => {
     if (textareaRef.current) {
@@ -101,39 +109,44 @@ export const JavaEditorPanel: React.FC<JavaEditorPanelProps> = ({
   }, [startLineIdx, endLineIdx]);
 
   return (
-    <div className="flex flex-col h-full bg-[#181614] border border-[#2E2925] rounded-lg overflow-hidden shadow-sm">
-      <div className="bg-[#121110] px-2.5 py-1.5 border-b border-[#2E2925] flex items-center justify-between gap-2 flex-wrap text-xs">
-        <div className="flex items-center space-x-1.5">
-          <Code2 className="w-3.5 h-3.5 text-[#CEB098]" />
-          <span className="font-bold text-[#FAF6F0]">Java Source Code Input</span>
-          <span className="text-[10px] text-[#A39B8E] font-mono">
-            {totalLines.toLocaleString()} lines | {charCount.toLocaleString()} chars
-          </span>
+    <div className="flex flex-col h-full bg-[#181614] border border-[#2E2925] rounded-lg overflow-hidden">
+      <div className="bg-[#121110] px-3.5 py-2.5 border-b border-[#2E2925] flex items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-2 min-w-0">
+          <Code2 className="w-3.5 h-3.5 text-[#CEB098] shrink-0" />
+          <span className="font-semibold text-[#FAF6F0] whitespace-nowrap">Java Source</span>
+        </div>
+        <div className="flex items-center gap-1.5 text-[11px] font-mono tabular-nums text-[#A39B8E] shrink-0">
+          <span>{totalLines.toLocaleString()} lines</span>
+          <span aria-hidden="true" className="text-[#5C554D]">·</span>
+          <span>{charCount.toLocaleString()} chars</span>
         </div>
       </div>
 
       <div
         ref={containerRef}
-        className="relative flex-1 bg-[#0F0E0D] font-mono text-[11px] flex overflow-hidden select-text"
+        className="relative flex-1 bg-[#0F0E0D] font-mono text-xs flex overflow-hidden select-text"
       >
         <div
           ref={lineNumbersRef}
-          className="select-none bg-[#141210] border-r border-[#24201D] text-[#5C554D] text-right font-mono text-[10px] overflow-hidden shrink-0 z-10 pointer-events-auto"
-          style={{ width: totalLines > 9999 ? '4rem' : totalLines > 999 ? '3.25rem' : '2.5rem' }}
+          className="select-none bg-[#141210] border-r border-[#24201D] text-[#5C554D] text-right font-mono tabular-nums text-[11px] overflow-hidden shrink-0 z-10 pointer-events-auto"
+          style={{ width: totalLines > 9999 ? '4rem' : totalLines > 999 ? '3.25rem' : '2.75rem' }}
         >
           <div
             style={{
-              height: `${totalLines * LINE_HEIGHT + 16}px`,
+              height: `${totalLines * LINE_HEIGHT + 20}px`,
               position: 'relative',
             }}
           >
             {visibleLines.map((lineNum) => {
+              const isHighlighted = selectedLineNumber === lineNum;
               return (
                 <div
                   key={lineNum}
-                  className="px-1.5 leading-[18px] absolute w-full left-0 hover:text-[#FAF6F0]"
+                  className={`px-2 leading-[20px] absolute w-full left-0 transition-colors ${
+                    isHighlighted ? 'text-[#CEB098] bg-[#28231F] font-semibold' : 'hover:text-[#FAF6F0]'
+                  }`}
                   style={{
-                    top: `${(lineNum - 1) * LINE_HEIGHT + 8}px`,
+                    top: `${(lineNum - 1) * LINE_HEIGHT + 10}px`,
                     height: `${LINE_HEIGHT}px`,
                   }}
                 >
@@ -152,9 +165,10 @@ export const JavaEditorPanel: React.FC<JavaEditorPanelProps> = ({
             onScroll={handleScroll}
             onKeyDown={handleKeyDown}
             wrap="off"
-            placeholder="// Enter or paste your NeoForge 1.21.1+ Java code here...
-// Supporting events (@SubscribeEvent), logic structures (if/else/while/for), math expressions, potion effects, heal, and damage calls."
-            className="w-full h-full p-2 pt-2 bg-transparent text-[#FAF6F0] placeholder-[#5C554D] resize-none outline-none font-mono text-[11px] selection:bg-[#CEB098]/30 overflow-auto"
+            aria-label="Java source code input"
+            placeholder="// Paste NeoForge 1.21.1+ Java code here...
+// Supports @SubscribeEvent listeners, conditionals, loops, math, entity, item, and world actions."
+            className="w-full h-full px-3 py-2.5 bg-transparent text-[#FAF6F0] placeholder-[#5C554D] resize-none outline-none font-mono text-xs selection:bg-[#CEB098]/30 overflow-auto"
             style={{
               lineHeight: `${LINE_HEIGHT}px`,
               whiteSpace: 'pre',
@@ -166,25 +180,26 @@ export const JavaEditorPanel: React.FC<JavaEditorPanelProps> = ({
       </div>
 
       {error && (
-        <div className="bg-[#2A1816] border-t border-[#5C2B25] p-2.5 px-3 flex items-start space-x-2 text-xs text-[#E8A59E]">
+        <div className="bg-[#2A1816] border-t border-[#5C2B25] px-3.5 py-2 flex items-start gap-2 text-xs text-[#E8A59E]">
           <AlertCircle className="w-4 h-4 shrink-0 text-[#E8A59E] mt-0.5" />
-          <div className="flex-1 font-mono text-[11px] leading-tight">{error}</div>
+          <div className="flex-1 font-mono text-[11px] leading-snug">{error}</div>
         </div>
       )}
 
-      <div className="bg-[#121110] p-2 sm:p-2.5 border-t border-[#2E2925] flex items-center justify-between gap-2 flex-wrap text-xs">
-        <div className="hidden sm:flex items-center space-x-2 text-[11px] text-[#A39B8E] shrink-0">
+      <div className="bg-[#121110] px-3.5 py-2.5 border-t border-[#2E2925] flex items-center justify-between gap-3 text-xs">
+        <div className="hidden sm:flex items-center gap-2 text-[11px] text-[#A39B8E] shrink-0">
           <kbd className="px-1.5 py-0.5 bg-[#24201D] border border-[#3B342E] rounded text-[#FAF6F0] font-mono text-[10px]">
             Ctrl + Enter
           </kbd>
-          <span>to convert into blocks</span>
+          <span>to convert</span>
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto justify-end ml-auto">
           <button
+            type="button"
             onClick={() => onChangeCode('')}
             disabled={!code || isTranslating}
-            className="px-2.5 py-1.5 text-xs text-[#A39B8E] hover:text-[#FAF6F0] hover:bg-[#24201D] border border-[#2E2925] rounded transition flex items-center space-x-1 disabled:opacity-40 cursor-pointer shrink-0"
+            className="h-8 px-3 text-xs font-medium text-[#A39B8E] hover:text-[#FAF6F0] hover:bg-[#24201D] border border-[#2E2925] rounded-md transition-colors duration-150 flex items-center gap-1.5 disabled:opacity-40 cursor-pointer shrink-0 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CEB098]"
             title="Clear Code"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -192,9 +207,10 @@ export const JavaEditorPanel: React.FC<JavaEditorPanelProps> = ({
           </button>
 
           <button
+            type="button"
             onClick={onTranslate}
             disabled={!code.trim() || isTranslating}
-            className="px-3.5 py-1.5 text-xs font-semibold text-[#121110] bg-[#CEB098] hover:bg-[#E2D2C3] active:bg-[#B89980] rounded transition flex items-center space-x-1.5 shadow-sm disabled:opacity-50 cursor-pointer flex-1 sm:flex-none justify-center whitespace-nowrap"
+            className="h-8 px-4 text-xs font-semibold text-[#121110] bg-[#CEB098] hover:bg-[#E2D2C3] active:bg-[#B89980] rounded-md transition-colors duration-150 flex items-center gap-1.5 disabled:opacity-50 cursor-pointer flex-1 sm:flex-none justify-center whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E2D2C3]"
           >
             {isTranslating ? (
               <>

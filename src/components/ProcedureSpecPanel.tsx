@@ -1,85 +1,84 @@
 import React from 'react';
 import { TranslationResult } from '../types';
-import { ShieldCheck, Variable, Cpu, AlertTriangle, Layers, Tag, Database } from 'lucide-react';
+import { ShieldCheck, Variable, Cpu, AlertTriangle, Layers, Database, ArrowUpRight } from 'lucide-react';
 
 interface ProcedureSpecPanelProps {
   result: TranslationResult;
+  onOpenBlockLibrary?: () => void;
 }
 
-export const ProcedureSpecPanel: React.FC<ProcedureSpecPanelProps> = ({ result }) => {
-  const [blockDatabase, setBlockDatabase] = React.useState<{ id: string; mcreatorType: string; description?: string }[]>([]);
-
-  React.useEffect(() => {
-    import('../data/mcreatorBlocksDatabase').then(mod => {
-      setBlockDatabase(mod.MCREATOR_BLOCK_DATABASE);
-    });
-  }, []);
+export const ProcedureSpecPanel: React.FC<ProcedureSpecPanelProps> = ({
+  result,
+  onOpenBlockLibrary,
+}) => {
   return (
-    <div className="space-y-4 font-mono text-xs">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="bg-[#181614] border border-[#2E2925] rounded-lg p-3 space-y-2">
-          <div className="flex items-center space-x-2 text-[#FAF6F0] font-semibold border-b border-[#2E2925] pb-2">
+    <div className="bg-[#181614] border border-[#2E2925] rounded-lg divide-y divide-[#2E2925] text-xs">
+      <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#2E2925]">
+        <section className="p-4 space-y-3">
+          <div className="flex items-center gap-2 text-[#FAF6F0] font-semibold">
             <Cpu className="w-4 h-4 text-[#CEB098]" />
             <span>Element Specification</span>
           </div>
-          <div className="space-y-1.5 text-xs">
-            <div className="flex justify-between items-start gap-2 min-w-0">
-              <span className="text-[#A39B8E] shrink-0">Element Name:</span>
-              <span className="text-[#FAF6F0] font-semibold break-all text-right font-mono text-[11px] max-w-[70%] select-all" title={result.procedureName}>
+          <dl className="space-y-2 text-xs">
+            <div className="flex justify-between items-start gap-3">
+              <dt className="text-[#A39B8E] shrink-0">Element Name</dt>
+              <dd
+                className="text-[#FAF6F0] font-mono font-medium break-all text-right select-all"
+                title={result.procedureName}
+              >
                 {result.procedureName}
-              </span>
+              </dd>
             </div>
-            <div className="flex justify-between items-center gap-2 min-w-0">
-              <span className="text-[#A39B8E]">Blockly Extension:</span>
-              <span className="text-[#CEB098] bg-[#24201D] px-2 py-0.5 rounded border border-[#3B342E] font-bold">
-                {result.fileExtension}
-              </span>
+            <div className="flex justify-between items-center gap-3">
+              <dt className="text-[#A39B8E]">Template Format</dt>
+              <dd className="font-mono text-[#CEB098] font-medium">{result.fileExtension}</dd>
             </div>
-            <div className="flex justify-between items-center gap-2 min-w-0">
-              <span className="text-[#A39B8E]">Root Trigger Block:</span>
-              <span className="text-[#CEB098] bg-[#24201D] px-2 py-0.5 rounded border border-[#3B342E]">
-                {result.eventTrigger}
-              </span>
+            <div className="flex justify-between items-center gap-3">
+              <dt className="text-[#A39B8E]">Root Trigger</dt>
+              <dd className="font-mono text-[#FAF6F0]">{result.eventTrigger}</dd>
             </div>
-            <div className="flex justify-between items-center gap-2 min-w-0">
-              <span className="text-[#A39B8E]">Target NeoForge Engine:</span>
-              <span className="text-[#FAF6F0] font-bold">{result.targetNeoForgeVersion}</span>
+            <div className="flex justify-between items-center gap-3">
+              <dt className="text-[#A39B8E]">Target NeoForge</dt>
+              <dd className="font-mono tabular-nums text-[#FAF6F0] font-medium">
+                {result.targetNeoForgeVersion}
+              </dd>
             </div>
-            <div className="flex justify-between items-center gap-2 min-w-0">
-              <span className="text-[#A39B8E]">Blocks Database Match:</span>
-              <span className="text-[#CEB098] font-bold">{result.matchedBlocksCount} blocks</span>
+            <div className="flex justify-between items-center gap-3">
+              <dt className="text-[#A39B8E]">Matched Blocks</dt>
+              <dd className="font-mono tabular-nums text-[#CEB098] font-medium">
+                {result.matchedBlocksCount}
+              </dd>
             </div>
-          </div>
-        </div>
+          </dl>
+        </section>
 
-        <div className="bg-[#181614] border border-[#2E2925] rounded-lg p-3 space-y-2">
-          <div className="flex items-center space-x-2 text-[#FAF6F0] font-semibold border-b border-[#2E2925] pb-2">
+        <section className="p-4 space-y-3">
+          <div className="flex items-center gap-2 text-[#FAF6F0] font-semibold">
             <Layers className="w-4 h-4 text-[#CEB098]" />
             <span>MCreator Dependencies</span>
           </div>
           <p className="text-[11px] text-[#A39B8E]">
-            Automatically provided by MCreator event bus context:
+            Provided automatically by MCreator procedure trigger context:
           </p>
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {result.dependencies.length > 0 ? (
-              result.dependencies.map((dep) => (
-                <span
-                  key={dep}
-                  className="px-2 py-0.5 rounded bg-[#24201D] border border-[#3B342E] text-[#D8C4B6] text-xs flex items-center space-x-1"
-                >
-                  <Tag className="w-3 h-3 text-[#CEB098]" />
-                  <span>{dep}</span>
+          {result.dependencies.length > 0 ? (
+            <div className="flex flex-wrap gap-x-3 gap-y-1.5 font-mono text-xs text-[#D8C4B6]">
+              {result.dependencies.map((dep, idx) => (
+                <span key={dep} className="inline-flex items-center gap-1.5">
+                  <span className="text-[#CEB098]">{dep}</span>
+                  {idx < result.dependencies.length - 1 && (
+                    <span aria-hidden="true" className="text-[#5C554D]">·</span>
+                  )}
                 </span>
-              ))
-            ) : (
-              <span className="text-[#6E665C] italic text-[11px]">No dependencies required</span>
-            )}
-          </div>
-        </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[#6E665C] italic text-xs">No dependencies required.</p>
+          )}
+        </section>
       </div>
 
-      <div className="bg-[#181614] border border-[#2E2925] rounded-lg p-3 space-y-2">
-        <div className="flex items-center space-x-2 text-[#FAF6F0] font-semibold border-b border-[#2E2925] pb-2">
+      <section className="p-4 space-y-3">
+        <div className="flex items-center gap-2 text-[#FAF6F0] font-semibold">
           <Variable className="w-4 h-4 text-[#CEB098]" />
           <span>Local Variables</span>
         </div>
@@ -87,38 +86,46 @@ export const ProcedureSpecPanel: React.FC<ProcedureSpecPanelProps> = ({ result }
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-[#2E2925] text-[#8C857B]">
-                  <th className="py-1 px-2 font-medium">Variable Name</th>
-                  <th className="py-1 px-2 font-medium">Type</th>
-                  <th className="py-1 px-2 font-medium">Initial Expression</th>
+                <tr className="border-b border-[#2E2925] text-[#8C857B] text-[11px]">
+                  <th className="py-2 pr-4 font-medium">Variable Name</th>
+                  <th className="py-2 pr-4 font-medium">Type</th>
+                  <th className="py-2 font-medium">Initial Expression</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#24201D] text-[#FAF6F0]">
+              <tbody className="divide-y divide-[#24201D] text-[#FAF6F0] font-mono">
                 {result.variables.map((v, i) => (
-                  <tr key={i} className="hover:bg-[#1F1C19]">
-                    <td className="py-1.5 px-2 font-semibold text-[#CEB098]">{v.name}</td>
-                    <td className="py-1.5 px-2">
-                      <span className="px-1.5 py-0.5 bg-[#24201D] rounded border border-[#3B342E] text-[11px]">
-                        {v.type}
-                      </span>
-                    </td>
-                    <td className="py-1.5 px-2 text-[#A39B8E] font-mono">
-                      {String(v.initialValue ?? 'None')}
-                    </td>
+                  <tr key={i} className="hover:bg-[#1F1C19] transition-colors">
+                    <td className="py-2 pr-4 font-medium text-[#CEB098]">{v.name}</td>
+                    <td className="py-2 pr-4 text-[#D8C4B6]">{v.type}</td>
+                    <td className="py-2 text-[#A39B8E]">{String(v.initialValue ?? 'None')}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         ) : (
-          <p className="text-[#6E665C] italic text-xs py-1">No local procedure variables declared.</p>
+          <p className="text-[#6E665C] italic text-xs">No local procedure variables declared.</p>
         )}
-      </div>
+      </section>
 
-      <div className="bg-[#181614] border border-[#2E2925] rounded-lg p-3 space-y-2">
-        <div className="flex items-center space-x-2 text-[#CEB098] font-semibold border-b border-[#2E2925] pb-2">
+      {result.warnings && result.warnings.length > 0 && (
+        <section className="p-4 space-y-2 bg-[#2A1D18]/60">
+          <div className="flex items-center gap-2 text-amber-300 font-semibold">
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            <span>Translation Warnings ({result.warnings.length})</span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-[11px] text-amber-200/90">
+            {result.warnings.map((w, i) => (
+              <li key={i}>{w}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="p-4 space-y-2.5">
+        <div className="flex items-center gap-2 text-[#CEB098] font-semibold">
           <ShieldCheck className="w-4 h-4 text-[#CEB098]" />
-          <span>NeoForge {result.targetNeoForgeVersion} Syntax & Compatibility Mappings</span>
+          <span>NeoForge {result.targetNeoForgeVersion} Compatibility Notes</span>
         </div>
         <p className="text-xs text-[#FAF6F0] leading-relaxed">
           {result.neoForgeVersionNotes.compatibilityInfo}
@@ -128,30 +135,29 @@ export const ProcedureSpecPanel: React.FC<ProcedureSpecPanelProps> = ({ result }
             <li key={i}>{diff}</li>
           ))}
         </ul>
-      </div>
+      </section>
 
-      <div className="bg-[#181614] border border-[#2E2925] rounded-lg p-3 space-y-2">
-        <div className="flex items-center space-x-2 text-[#FAF6F0] font-semibold border-b border-[#2E2925] pb-2">
-          <Database className="w-4 h-4 text-[#CEB098]" />
-          <span>MCreator Block Database Reference Catalog ({blockDatabase.length > 0 ? `${blockDatabase.length} blocks registered` : 'Loading…'})</span>
+      <section className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-2 text-[#FAF6F0] font-semibold">
+            <Database className="w-4 h-4 text-[#CEB098]" />
+            <span>MCreator Block Registry</span>
+          </div>
+          <p className="text-[11px] text-[#A39B8E]">
+            Browse all 1,114 registered MCreator procedure blocks, inputs, and NeoForge templates on demand.
+          </p>
         </div>
-        <p className="text-[11px] text-[#A39B8E]">
-          Supported blocks from official MCreator GitHub repository specs:
-        </p>
-        <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pt-1">
-          {blockDatabase.length > 0 ? blockDatabase.map((b) => (
-            <span
-              key={b.id}
-              className="px-2 py-0.5 rounded bg-[#24201D] border border-[#3B342E] text-[#CEB098] text-[10px]"
-              title={b.description}
-            >
-              {b.mcreatorType}
-            </span>
-          )) : (
-            <span className="text-[#6E665C] italic text-[11px]">Loading database…</span>
-          )}
-        </div>
-      </div>
+        {onOpenBlockLibrary && (
+          <button
+            type="button"
+            onClick={onOpenBlockLibrary}
+            className="h-8 px-3.5 rounded-md bg-[#24201D] hover:bg-[#2E2925] text-[#CEB098] border border-[#524438] transition-colors duration-150 flex items-center gap-1.5 text-xs font-medium shrink-0 cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CEB098]"
+          >
+            <span>Open Block Registry</span>
+            <ArrowUpRight className="w-3.5 h-3.5 text-[#CEB098]" />
+          </button>
+        )}
+      </section>
     </div>
   );
 };
